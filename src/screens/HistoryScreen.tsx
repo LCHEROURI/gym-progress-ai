@@ -80,6 +80,9 @@ export default function HistoryScreen({ db, uid }: { db: Firestore; uid: string 
                   </span>
                 </span>
                 <span className={`historyResult${r.exercisesDone === r.exercisesTotal ? " isComplete" : ""}`}>
+                  <span className="statusGlyph" aria-hidden="true">
+                    {r.exercisesDone === r.exercisesTotal ? "✓" : "○"}
+                  </span>
                   {r.exercisesDone}/{r.exercisesTotal}
                 </span>
                 <span className="historyChevron" aria-hidden="true">›</span>

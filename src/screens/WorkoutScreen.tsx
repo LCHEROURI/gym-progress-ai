@@ -34,6 +34,12 @@ const SYNC_LABEL: Record<SyncState, string> = {
   offline: "OFFLINE",
 };
 
+const SYNC_GLYPH: Record<SyncState, string> = {
+  saved: "✓",
+  syncing: "↻",
+  offline: "⊘",
+};
+
 export default function WorkoutScreen(props: Props) {
   const [resting, setResting] = useState<string | null>(null);
   const sortedExercises = [...props.exercises].sort((a, b) => a.exerciseOrder - b.exerciseOrder);
@@ -42,7 +48,13 @@ export default function WorkoutScreen(props: Props) {
   return (
     <section aria-label="Active workout">
       <header className="workoutHeader">
-        <h2 className="workoutName">{props.template.name.toUpperCase()}</h2>
+        <div className="workoutHeaderTop">
+          <h2 className="workoutName">{props.template.name.toUpperCase()}</h2>
+          <span className={`syncBadge sync-${props.syncState}`} aria-live="polite">
+            <span className="statusGlyph" aria-hidden="true">{SYNC_GLYPH[props.syncState]}</span>
+            {SYNC_LABEL[props.syncState]}
+          </span>
+        </div>
         <p className="progressLine">
           {done} of {sortedExercises.length} complete
         </p>
@@ -52,11 +64,8 @@ export default function WorkoutScreen(props: Props) {
           value={done}
           aria-label="Workout completion"
         />
-        <span className={`syncBadge sync-${props.syncState}`} aria-live="polite">
-          {SYNC_LABEL[props.syncState]}
-        </span>
       </header>
-      {props.error && <p role="alert">{props.error}</p>}
+      {props.error && <p className="alertBanner" role="alert">{props.error}</p>}
       {resting && (
         <RestTimer defaultSeconds={props.restSeconds} onSkip={() => setResting(null)} />
       )}
@@ -106,6 +115,9 @@ function ExerciseCard(props: {
   const unit = (e.weightUnit ?? "lb").toUpperCase();
   const [repInputs, setRepInputs] = useState<Record<number, string>>({});
   const [appliedReps, setAppliedReps] = useState<number | null>(null);
+  const [weightError, setWeightError] = useState<string | null>(null);
+  const [repErrors, setRepErrors] = useState<Record<number, string | null>>({});
+  const weightErrorId = `${e.exerciseKey}-weight-error`;
   const lastReps =
     props.previousReps && props.previousReps.length > 0
       ? props.previousReps
@@ -134,32 +146,55 @@ function ExerciseCard(props: {
             <button
               type="button"
               aria-label="Decrease weight"
-              onClick={() => props.onPatch({ weightUsed: Math.max(0, (e.weightUsed ?? 0) - step) })}
+              onClick={() => {
+                setWeightError(null);
+                props.onPatch({ weightUsed: Math.max(0, (e.weightUsed ?? 0) - step) });
+              }}
             >
               −
             </button>
             <input
               type="number"
               inputMode="numeric"
+              min={0}
+              max={2000}
               aria-label={`Today's weight in ${unit.toLowerCase()}`}
+              aria-invalid={weightError ? "true" : "false"}
+              aria-describedby={weightError ? weightErrorId : undefined}
               value={e.weightUsed ?? 0}
-              onChange={(ev) =>
+              onChange={(ev) => {
+                const raw = Number(ev.target.value);
+                if (Number.isNaN(raw) || raw < 0 || raw > 2000) {
+                  setWeightError(`Enter a weight between 0 and 2000 ${unit.toLowerCase()}.`);
+                } else {
+                  setWeightError(null);
+                }
                 props.onPatch({
                   weightUsed: Math.min(2000, Math.max(0, Number(ev.target.value) || 0)),
-                })
-              }
+                });
+              }}
             />
             <span aria-hidden="true">{unit}</span>
             <button
               type="button"
               aria-label="Increase weight"
-              onClick={() => props.onPatch({ weightUsed: Math.min(2000, (e.weightUsed ?? 0) + step) })}
+              onClick={() => {
+                setWeightError(null);
+                props.onPatch({ weightUsed: Math.min(2000, (e.weightUsed ?? 0) + step) });
+              }}
             >
               +
             </button>
           </div>
+          {weightError && (
+            <p id={weightErrorId} className="fieldError" role="status" aria-live="polite">
+              {weightError}
+            </p>
+          )}
           {Array.from({ length: e.targetSets ?? 0 }, (_, i) => {
             const setNum = i + 1;
+            const repErrorId = `${e.exerciseKey}-set-${setNum}-error`;
+            const repErr = repErrors[setNum] ?? null;
             const loggedSet = props.exerciseSets?.find((s) => s.setNumber === setNum);
             const lastRep = lastReps[i] ?? lastReps[lastReps.length - 1];
             const fallbackValue =
@@ -172,28 +207,47 @@ function ExerciseCard(props: {
                     : "";
             const inputValue = repInputs[setNum] !== undefined ? repInputs[setNum] : fallbackValue;
             return (
-              <label key={i} className="setRow">
-                SET {setNum}
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  aria-label={`Set ${setNum} reps`}
-                  value={inputValue}
-                  onChange={(ev) => {
-                    const raw = ev.target.value;
-                    setRepInputs((prev) => ({ ...prev, [setNum]: raw }));
-                    props.onLogSet({
-                      setNumber: setNum,
-                      weight: e.weightUsed ?? 0,
-                      reps: Number(raw) || 0,
-                      completed: true,
-                      createdAt: new Date(),
-                    });
-                    props.onSetLogged();
-                  }}
-                />
-                reps
-              </label>
+              <div key={i} className="fieldBlock">
+                <label className="setRow">
+                  SET {setNum}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={200}
+                    aria-label={`Set ${setNum} reps`}
+                    aria-invalid={repErr ? "true" : "false"}
+                    aria-describedby={repErr ? repErrorId : undefined}
+                    value={inputValue}
+                    onChange={(ev) => {
+                      const raw = ev.target.value;
+                      const parsed = Number(raw);
+                      setRepInputs((prev) => ({ ...prev, [setNum]: raw }));
+                      setRepErrors((prev) => ({
+                        ...prev,
+                        [setNum]:
+                          raw !== "" && (Number.isNaN(parsed) || parsed < 0 || parsed > 200)
+                            ? "Enter reps between 0 and 200."
+                            : null,
+                      }));
+                      props.onLogSet({
+                        setNumber: setNum,
+                        weight: e.weightUsed ?? 0,
+                        reps: Number(raw) || 0,
+                        completed: true,
+                        createdAt: new Date(),
+                      });
+                      props.onSetLogged();
+                    }}
+                  />
+                  reps
+                </label>
+                {repErr && (
+                  <p id={repErrorId} className="fieldError" role="status" aria-live="polite">
+                    {repErr}
+                  </p>
+                )}
+              </div>
             );
           })}
         </>

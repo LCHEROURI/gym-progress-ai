@@ -8,8 +8,14 @@ interface Props {
 export default function CompleteScreen({ summary, onDone }: Props) {
   return (
     <section aria-label="Workout complete">
-      <h2 className="workoutName">WORKOUT COMPLETE</h2>
-      <dl className="summaryList">
+      <header className="completeBanner">
+        <span className="completeMark" aria-hidden="true">✓</span>
+        <div>
+          <p className="screenKicker">SESSION SAVED</p>
+          <h2 className="workoutName">WORKOUT COMPLETE</h2>
+        </div>
+      </header>
+      <dl className="summaryList progressStats">
         <div>
           <dt>Exercises:</dt>
           <dd>
@@ -29,9 +35,11 @@ export default function CompleteScreen({ summary, onDone }: Props) {
           <dd>{summary.durationMinutes} minutes</dd>
         </div>
       </dl>
-      <button type="button" className="primaryButton" onClick={onDone}>
-        DONE
-      </button>
+      <div className="completeActions">
+        <button type="button" className="primaryButton" onClick={onDone}>
+          DONE
+        </button>
+      </div>
     </section>
   );
 }

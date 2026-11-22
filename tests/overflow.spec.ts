@@ -85,3 +85,27 @@ test("signed-out home keeps the training-sheet landing inside the viewport", asy
   expect(layout.sheetLeft).toBeGreaterThanOrEqual(-1);
   expect(layout.sheetRight).toBeLessThanOrEqual(layout.viewportWidth + 1);
 });
+
+test("typography keeps body font-size >= 16px and supports Light & Dark theme switching", async ({ page }) => {
+  await page.goto("/smoke.html?screen=settings");
+  await page.waitForSelector("body[data-smoke-ready='1']");
+
+  const bodyFontSize = await page.evaluate(() =>
+    parseFloat(getComputedStyle(document.body).fontSize),
+  );
+  expect(bodyFontSize).toBeGreaterThanOrEqual(16);
+
+  const appearance = page.getByRole("group", { name: "Appearance" });
+  await appearance.getByRole("button", { name: "Dark", exact: true }).click();
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "dark");
+  const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+  await appearance.getByRole("button", { name: "Light", exact: true }).click();
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light");
+  const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+  expect(darkBg).not.toBe(lightBg);
+
+  await appearance.getByRole("button", { name: /^System/ }).click();
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light dark");
+});

@@ -51,23 +51,32 @@ export default function PushReminders({
   }, []);
 
   return (
-    <section aria-label="Push reminders">
+    <section className="settingsCard" aria-label="Push reminders">
       <h3 className="sectionTitle">PUSH REMINDERS</h3>
       <p className="tip">
         A nudge on Mon/Wed/Fri at the times above, on this device. Each device
         needs to be turned on separately.
       </p>
-      {status === "on" && <p>Push reminders are ON for this device.</p>}
+      {status === "on" && (
+        <p className="statusPill status-ok">
+          <span className="statusGlyph" aria-hidden="true">✓</span>
+          Push reminders are ON for this device.
+        </p>
+      )}
       {status === "denied" && (
-        <p role="alert">
+        <p className="alertBanner" role="alert">
+          <span className="statusGlyph" aria-hidden="true">!</span>
           Notifications are blocked. Allow notifications for this site in your
           browser settings, then tap again.
         </p>
       )}
       {status === "unsupported" && (
-        <p>This browser can&rsquo;t receive push notifications.</p>
+        <p className="statusPill status-neutral">
+          <span className="statusGlyph" aria-hidden="true">–</span>
+          This browser can&rsquo;t receive push notifications.
+        </p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="alertBanner" role="alert">{error}</p>}
       {(status === "idle" || status === "denied" || status === "working") && (
         <button
           type="button"

@@ -51,6 +51,15 @@ export default function BuildStatus() {
           ? "Up to date"
           : "Build";
 
+  const statusGlyph =
+    updateState === "ready"
+      ? "↻"
+      : updateState === "checking"
+        ? "⋯"
+        : updateState === "current"
+          ? "✓"
+          : "•";
+
   return (
     <div
       className={`buildStatus buildStatus-${updateState}`}
@@ -59,7 +68,10 @@ export default function BuildStatus() {
     >
       <span className="buildStatusText">
         <span>Build {__APP_BUILD_ID__}</span>
-        <span className="buildStatusLabel">{statusLabel}</span>
+        <span className="buildStatusLabel">
+          <span className="statusGlyph" aria-hidden="true">{statusGlyph}</span>
+          {statusLabel}
+        </span>
       </span>
       {updateState === "ready" && (
         <button

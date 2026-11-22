@@ -73,10 +73,13 @@ export default function ReportsScreen({
 
   return (
     <section aria-label="Reports">
-      <h2 className="workoutName">REPORTS</h2>
-      {error && <p role="alert">{error}</p>}
+      <header className="screenHeader">
+        <p className="screenKicker">WEEKLY SUMMARY</p>
+        <h2 className="workoutName">REPORTS</h2>
+        <p className="screenIntro">Reports cover the last completed week (Monday–Sunday).</p>
+      </header>
+      {error && <p className="alertBanner" role="alert">{error}</p>}
       <h3 className="sectionTitle">THIS WEEK</h3>
-      <p className="tip">Reports cover the last completed week (Monday–Sunday).</p>
       <button type="button" className="primaryButton" onClick={generate} disabled={busy}>
         {busy ? "Generating…" : "GENERATE LAST WEEK'S REPORT"}
       </button>
@@ -84,7 +87,7 @@ export default function ReportsScreen({
       <h3 className="sectionTitle">PAST REPORTS</h3>
       {reports === null && <p>Loading…</p>}
       {reports?.length === 0 && (
-        <p className="recoveryCopy">No reports yet — generate your first above.</p>
+        <p className="emptyHint">No reports yet — generate your first above.</p>
       )}
       <ul className="cardList">
         {reports?.map((r) => (
@@ -105,12 +108,14 @@ export default function ReportsScreen({
 function ReportView({ report, onBack }: { report: WeeklyReport; onBack: () => void }) {
   return (
     <section aria-label="Weekly fitness report">
-      <button type="button" onClick={onBack}>
+      <button type="button" className="backButton" onClick={onBack}>
         ← BACK
       </button>
-      <h2 className="workoutName">WEEKLY FITNESS REPORT</h2>
-      <p className="dateLine">WEEK: {weekLabel(report)}</p>
-      <dl className="summaryList">
+      <header className="screenHeader detailHeader">
+        <p className="screenKicker">WEEK: {weekLabel(report)}</p>
+        <h2 className="workoutName">WEEKLY FITNESS REPORT</h2>
+      </header>
+      <dl className="summaryList progressStats">
         <div>
           <dt>Planned workouts:</dt>
           <dd>{report.planned}</dd>
@@ -125,39 +130,51 @@ function ReportView({ report, onBack }: { report: WeeklyReport; onBack: () => vo
         </div>
       </dl>
 
-      <h3 className="sectionTitle">STRENGTH</h3>
-      {report.strengthChanges.map((c) => (
-        <p key={c.exerciseKey} className="lastTime">
-          {nameFor(c.exerciseKey)} {c.from} → {c.to} lb
-        </p>
-      ))}
+      <div className="reportGrid">
+        <div className="reportCard">
+          <h3 className="sectionTitle">STRENGTH</h3>
+          {report.strengthChanges.map((c) => (
+            <p key={c.exerciseKey} className="lastTime">
+              {nameFor(c.exerciseKey)} {c.from} → {c.to} lb
+            </p>
+          ))}
+        </div>
 
-      <h3 className="sectionTitle">CARDIO</h3>
-      <p className="lastTime">Total: {report.cardioMinutes} minutes</p>
+        <div className="reportCard">
+          <h3 className="sectionTitle">CARDIO</h3>
+          <p className="lastTime">Total: {report.cardioMinutes} minutes</p>
+        </div>
 
-      <h3 className="sectionTitle">PERSONAL RECORDS</h3>
-      {report.prs.length === 0 && <p className="tip">No new records this week.</p>}
-      {report.prs.map((pr) => (
-        <p key={`${pr.exerciseKey}-${pr.date}`} className="lastTime">
-          {nameFor(pr.exerciseKey)} {pr.weight} lb · {pr.date}
-        </p>
-      ))}
+        <div className="reportCard">
+          <h3 className="sectionTitle">PERSONAL RECORDS</h3>
+          {report.prs.length === 0 && <p className="tip">No new records this week.</p>}
+          {report.prs.map((pr) => (
+            <p key={`${pr.exerciseKey}-${pr.date}`} className="lastTime">
+              {nameFor(pr.exerciseKey)} {pr.weight} lb · {pr.date}
+            </p>
+          ))}
+        </div>
 
-      <h3 className="sectionTitle">AI OBSERVATIONS</h3>
-      <ul>
-        {report.aiObservations.map((line, i) => (
-          <li key={i} className="tip">
-            {line}
-          </li>
-        ))}
-      </ul>
+        <div className="reportCard">
+          <h3 className="sectionTitle">AI OBSERVATIONS</h3>
+          <ul className="reportList">
+            {report.aiObservations.map((line, i) => (
+              <li key={i} className="tip">
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
 
-      <h3 className="sectionTitle">NEXT WEEK</h3>
-      {report.nextWeek.map((n) => (
-        <p key={n.exerciseKey} className="tip">
-          <strong>{nameFor(n.exerciseKey)}:</strong> {n.guidance}
-        </p>
-      ))}
+        <div className="reportCard">
+          <h3 className="sectionTitle">NEXT WEEK</h3>
+          {report.nextWeek.map((n) => (
+            <p key={n.exerciseKey} className="tip">
+              <strong>{nameFor(n.exerciseKey)}:</strong> {n.guidance}
+            </p>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
