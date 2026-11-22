@@ -59,8 +59,19 @@ export function initAuth(env: AppEnv): Promise<FirebaseAuthServices> {
               (user) => onUser(user ? { uid: user.uid, email: user.email } : null),
               onError,
             ),
-          signIn: () =>
-            authSdk.signInWithPopup(auth, new authSdk.GoogleAuthProvider()).then(() => undefined),
+          signIn: async () => {
+            const provider = new authSdk.GoogleAuthProvider();
+            try {
+              await authSdk.signInWithPopup(auth, provider);
+            } catch (error: unknown) {
+              const code = (error as { code?: string } | null)?.code;
+              if (code === "auth/popup-blocked") {
+                await authSdk.signInWithRedirect(auth, provider);
+                return;
+              }
+              throw error;
+            }
+          },
           signOut: () => authSdk.signOut(auth),
         };
       })

@@ -1584,6 +1584,7 @@ dialog.installDialog[open] {
 .settingsGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-4);
   margin-bottom: var(--space-4);
 }
@@ -1956,6 +1957,7 @@ dialog.installDialog[open] {
 .reportGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-4);
   margin-top: var(--space-4);
 }
